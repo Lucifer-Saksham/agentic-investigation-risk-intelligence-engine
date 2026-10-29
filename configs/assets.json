@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-23",
-  "processing": "Metadata only. No local copies verified.",
+  "processing": "IBM v8 direct CSV acquired 2026-12-24. Models pending.",
   "publication": "Exclude all listed files and row-level derivatives from Git and demos.",
   "assets": [
     {
@@ -11,11 +11,11 @@
         {
           "path": "HI-Small_Trans.csv",
           "bytes": 475664283,
-          "sha256": null
+          "sha256": "b19d39f515523373f991b689c07e11e7b0b95c17a2c27a87d91584ae16c5b040"
         }
       ],
-      "schema": "IBM AML World transfer CSV, validate header before ingest",
-      "instructions": "Select named file only in Kaggle version 8. Keep original and extracted hashes locally."
+      "schema": "Timestamp,From Bank,Account,To Bank,Account,Amount Received,Receiving Currency,Amount Paid,Payment Currency,Payment Format,Is Laundering",
+      "instructions": "scripts/mac-python scripts/acquire.py then scripts/mac-python scripts/split.py"
     },
     {
       "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
