@@ -1,4 +1,4 @@
-# Release evidence | all checks pending
+# Release evidence | frozen v1 targets
 For each system report numerator, denominator, exclusions and failed cases. Undefined ratios are unavailable. Do not reward silence.
 
 |Measure|Definition|Goal|
