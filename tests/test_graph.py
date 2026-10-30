@@ -18,3 +18,19 @@ def test_multigraph():
     assert rows[1]==rows[2]==(0,0,0,0,0)
     assert rows[5]==(2,1,1,1,1)
     assert rows[4][3]==2
+
+def test_graph_oracle():
+    import random
+    rng=random.Random(7)
+    db=duckdb.connect()
+    db.execute('create table edges(id int,ts timestamp,src int,dst int)')
+    events=[(i,rng.randrange(15),rng.randrange(5),rng.randrange(5)) for i in range(120)]
+    db.executemany("insert into edges values (?,timestamp '2020-01-01'+?*interval 1 minute,?,?)",events)
+    calculated={row[0]:row[1:] for row in db.execute(SQL).fetchall()}
+    for i,t,x,y in events:
+        past=[(a,b) for _,minute,a,b in events if minute<t]
+        sent=[b for a,b in past if a==x]
+        incoming={a for a,b in past if b==y}
+        count=sent.count(y)
+        assert calculated[i]==(count,len(set(sent)),len(incoming),
+            past.count((y,x)) if x!=y else 0,count/len(sent) if sent else 0)
