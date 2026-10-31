@@ -19,3 +19,11 @@ def test_embedding():
     idx=Index(e,list(chunks('demo',1,'records retention period\nshared recipients')))
     for result in idx.rank('records retention').values():
         assert result[0]==next(iter(idx.docs))
+
+@pytest.mark.skipif(not list(Path('models').glob('*/onnx/model.onnx')),reason='local model')
+def test_corpus():
+    from airie.policies import policies
+    index=policies(Encoder())
+    for q,clause in [('payment amount and currency','Currency.'),('conflicting records disagree','Conflicts.')]:
+        top=index.rank(q)['hybrid'][:3]
+        assert any(index.docs[k]['text'].startswith(clause) for k in top)
