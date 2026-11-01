@@ -14,7 +14,7 @@ The development retrieval experiment reads the frozen evidence and keys in separ
 
 ### Predictive evaluation
 
-The date split and model selection are fixed. Evaluate preserved models without refitting. Record the selected threshold, prevalence, cohort sizes and the count of false positives at each alert budget. Threshold sensitivity must use calibration quantiles. Performance on the calibration interval is insufficient to claim forward reliability. A later end-of-day ranking does not imply the same recall under real-time alert dispatch.
+The date split and model selection are fixed. Evaluate preserved models without refitting. Record the selected threshold, prevalence, cohort sizes and the count of false positives at each alert budget. Threshold sensitivity uses the fixed calibrated threshold and half and double its value. Performance on the calibration interval is insufficient to claim forward reliability. A later end-of-day ranking does not imply the same recall under real-time alert dispatch.
 
 ## E6 result, development only
 
