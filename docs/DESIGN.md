@@ -1,0 +1,7 @@
+# Investigation workstation
+
+One restrained charcoal surface links the active alert to a directed network and its auditable inspector. The user first selects a transfer, checks the endpoints and their history, then runs a scoped investigation and reviews its support. Node selection filters the ledger, linked rows reveal exact values and the active case follows navigation. Use short color and focus transitions, reduced motion support and no animated graph layout.
+
+The approved brief and local concept set the direction. Use a full-width 64px masthead, flat queue, dominant central network on a dotted grid and a right inspector. Thin slate dividers, mint primary controls, coral probability bars, blue receiving accounts and tabular numerals. Use system sans 13–28px and compact aligned labels. Keep 4px spacing increments. Use Lucide line icons with names. The white theme darkens semantic colors. At tablet size collapse the queue, at phone size stack inspector and graph with 44px controls. Offer real table alternatives to all graph details, visible focus and keyboard selection. Load and error states replace stale data. Empty searches retain filters with a clear action.
+
+Use Studio, Evidence, Research, Reports and System. The reference image used illustrative bank names, timestamps, drivers and currency. Substitute actual simulated account IDs, source minutes, model contributions and native currency. Never display invented counterparties or risk factors.
