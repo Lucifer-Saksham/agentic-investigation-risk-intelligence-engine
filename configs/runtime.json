@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "risk_model": {
+    "fit_directory": "artifacts/fits/25e05cbeffee11290a7e2437b6bf88035ba6b46e9fdeb777afd53bf1db8f692f",
+    "selection": {
+      "method": "graph",
+      "leaves": 31,
+      "child": 200
+    },
+    "checkpoint": "graph-17-31-200.joblib",
+    "sha256": "7d7a4b852ab468d9771be929d042fd8389f89882519b55d4279b3013f4282476",
+    "prediction_path": "artifacts/forward-v1/graph-17-31-200.npz",
+    "prediction_sha256": "a6a6ffcd38cf3c796dd59029799f8e0417829e21285aba843e8fc9842c48afc6",
+    "prediction_rows": 1015564,
+    "provenance": {
+      "model_id": "graph-17-31-200",
+      "training_seed": 17,
+      "feature_schema_sha256": "8b1b6e3da92fec22ba5701671fd057e87ddfc2098b85944209d6522afa70e252",
+      "training_inputs": {
+        "configs/split.json": "0fecfd9b870e5b7d951e2d4a7700bdba2071921e446d0cf2c3b016e9fd93a296",
+        "configs/mac.lock": "cef297d713bcc123a582259e8a5adedae91fa5f130cffc61f84d212d39d2c583",
+        "data/base.parquet": "f45f92888b108638aa246fe6756345061996fbfaffd4129df71c1f1fc856987e",
+        "data/labels.parquet": "96d27300583e63ea2d00fcd07ef52697419e2cb9ae9a007ee8b2ca7837d72bb0",
+        "data/graph.parquet": "30a42e0028761687b506e4c2a3d33ef66e2fb6de58ff802a44dda8939f43bee9"
+      },
+      "prediction_inputs": {
+        "configs/split.json": "0fecfd9b870e5b7d951e2d4a7700bdba2071921e446d0cf2c3b016e9fd93a296",
+        "configs/mac.lock": "cef297d713bcc123a582259e8a5adedae91fa5f130cffc61f84d212d39d2c583",
+        "data/base.parquet": "f45f92888b108638aa246fe6756345061996fbfaffd4129df71c1f1fc856987e",
+        "data/labels.parquet": "96d27300583e63ea2d00fcd07ef52697419e2cb9ae9a007ee8b2ca7837d72bb0",
+        "data/graph.parquet": "30a42e0028761687b506e4c2a3d33ef66e2fb6de58ff802a44dda8939f43bee9"
+      },
+      "calibration": "embedded-in-checkpoint"
+    }
+  },
+  "local_inference": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF",
+    "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+    "model_files": [
+      {
+        "path": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+        "sha256": "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db"
+      },
+      {
+        "path": "qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf",
+        "sha256": "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+      }
+    ],
+    "context_tokens": 4096,
+    "parallel_sequences": 1
+  },
+  "historical_inference": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "model_files": [
+      {
+        "path": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+        "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+      }
+    ]
+  }
+}

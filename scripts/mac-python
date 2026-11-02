@@ -1,5 +1,20 @@
 #!/bin/sh
 set -eu
 root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
-export DYLD_LIBRARY_PATH="$root/.venv/lib/python3.12/site-packages/sklearn/.dylibs"
-exec "$root/.venv/bin/python" "$@"
+python="$root/.venv/bin/python"
+if [ ! -x "$python" ]; then
+    echo "AIRIE Python 3.12 environment is missing; run sh scripts/reproduce-mac.sh first." >&2
+    exit 127
+fi
+if ! "$python" -c 'import platform,sys; raise SystemExit(0 if sys.version_info[:2]==(3,12) and sys.platform=="darwin" and platform.machine()=="arm64" else 1)'; then
+    echo "AIRIE requires its macOS ARM64 Python 3.12 environment." >&2
+    exit 2
+fi
+if [ ! -f "$root/.venv/lib/python3.12/site-packages/sklearn/.dylibs/libomp.dylib" ]; then
+    echo "Pinned scikit-learn OpenMP runtime is missing; rerun sh scripts/reproduce-mac.sh." >&2
+    exit 2
+fi
+cd "$root"
+export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+export DYLD_LIBRARY_PATH="$root/.venv/lib/python3.12/site-packages/sklearn/.dylibs${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+exec "$python" "$@"

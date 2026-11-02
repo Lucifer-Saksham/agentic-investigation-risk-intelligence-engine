@@ -76,3 +76,12 @@ class Index:
         scores=dict(zip(self.docs,vec@q))
         sem=sorted(self.docs,key=lambda k:(-scores[k],k))
         return dict(keyword=bm,semantic=sem,hybrid=fuse(bm,sem))
+
+
+def prioritize_codes(docs, query, ranking):
+    """Stable partition by an explicit fictional policy code, never by answer text."""
+    identifiers=set(re.findall(r'\b[0-9a-f]{12}\b',query.lower()))
+    def matches(key):
+        prefix=re.match(r'Fictional research policy (\w+) v1\.',docs[key].get('text',''))
+        return bool(prefix and prefix[1].lower() in identifiers)
+    return sorted(ranking,key=lambda key:not matches(key)) if identifiers else list(ranking)
