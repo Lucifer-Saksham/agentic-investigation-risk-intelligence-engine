@@ -1,0 +1,7 @@
+# Pilot interpretation rules
+
+Apply the frozen size rule to the full 100 cases. Also show the 87-case subset excluding gap questions because their response schema can reveal the intended disposition. Report whether the choice agrees across both calculations. A schema-valid record is insufficient evidence of support. Any model can only produce candidate claims, with unverified claims withheld from the live report.
+
+The system prompt, tool ordering constraints and structured schema are versioned in airie/pilot.py. The experiment accepts only history, policy and finish. Its trace contains actual returned evidence aliases, constrained action choices, usage and runtime timings. E6 is a compact model-sizing pilot, not an evaluation of the finished agent or any public application. The pilot history format omits raw edge IDs inside observations, so direct ID questions may be disadvantaged. Record this limitation when interpreting the comparison.
+
+Do not use pilot outcomes to revise gold labels. The planned final systems need identical anchor metadata and their predefined evidence scopes. Entity identifiers, context budget and citation vocabulary must support the requested answers. An exhausted cap remains a failure. Report end-to-end elapsed time for every attempted case, including schema errors and missing telemetry. A model choice is provisional until independent verification rejects unsupported reports.

@@ -19,3 +19,13 @@ Average precision sums precision at each recall increase, weighted by the increa
 The calibrator maps a raw margin s to 1/(1+exp(−a s−b)). A positive a preserves rank. A negative a reverses it. In this run the simple sender-frequency rule produced a negative fitted slope. Always distinguish its original alert ordering from its fitted probability. The Brier score averages squared probability errors. A low score alone is weak evidence under extreme imbalance, so also inspect reliability bins, ranking and alert outcomes.
 
 **How would you explain a boosted prediction?** Sum the tree contributions and bias to reproduce its raw margin, then apply the calibration transformation. The contribution is an attribution under the fitted model. It does not establish causality. experiments/development.py checks additive reconstruction after loading saved models.
+
+## Why did search and generation get separate scores?
+
+Imagine the right policy appears third in a ranked list. Retrieval succeeds at ten, reciprocal rank contributes one third, and a model can still quote a different policy. A valid citation ID might reference the wrong clause. The ledger checks the claimed value against its specific supporting evidence.
+
+Keyword ranking uses SQLite FTS5, which rewards matching tokens with document-length and term-frequency adjustment. Rare identifiers can be useful. BGE turns token sequences into vectors. The attention mask excludes padding. The first hidden-state vector is normalized to length one so a dot product is cosine similarity. Reciprocal rank fusion adds one divided by 60 plus rank for each list in which the record appears. This avoids assuming cosine similarity and BM25 have comparable numeric scales.
+
+**Why avoid a vector database?** The controlled corpus is tiny and case-scoped. Dense matrix multiplication is easy to audit and produces an exact ranking. A much larger corpus would require a measured comparison of memory, indexing cost, query latency and recall before replacing it.
+
+**Does an offline model make data safe?** No. Offline serving limits remote transmission. A malicious passage could still induce a false claim or suggest an unauthorized action. The system needs allowlisted arguments, bounded evidence, loopback authentication, independent verification and human review even when the weights never leave the laptop.
