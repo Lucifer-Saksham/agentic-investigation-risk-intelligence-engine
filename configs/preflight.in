@@ -1,0 +1,11 @@
+duckdb
+numpy
+scipy
+scikit-learn
+lightgbm
+fastapi
+pydantic
+uvicorn
+pytest
+onnxruntime
+tokenizers

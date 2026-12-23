@@ -1,0 +1,6 @@
+# Resource envelope
+₹0. No paid APIs or remote inference. The selected publisher files total about 5.93 GB decimal for both GGUF sizes, ONNX and tokenizer, plus 0.476 GB for the CSV. Allow 8 GB for derived tables and spill, 6 GB for environments/builds, 5 GB for traces and artifacts and 10 GB working margin. Aim for 40 GB free. Avoid retaining merged duplicates. Measure the actual volume before acquisition.
+
+Start with one model loaded, 4,096 context, a 2 GB DuckDB cap and sequential work. The larger weights alone occupy about 4.68 GB on disk. KV cache, compute buffers, indexes and UI require measurement. Do not infer fit from file size. Measure memory pressure and swap on the 18 GB target. Unload inference before fitting.
+
+Planning arithmetic only. Four generative systems × 200 sealed tasks at 15–120 seconds per task imply 3.3–26.7 hours serial, excluding S0, warm-up, development, ablations and retries. Two model sizes × 100 development agent tasks add 0.8–6.7 hours on those assumptions. For 24 boosted fits at an assumed 2–15 minutes each allow 0.8–6 hours plus preprocessing and other models. These are scenarios, not performance bounds. Time a chronological training prefix and ten development tasks to re-estimate. Never shorten training solely to fit an estimate.

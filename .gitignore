@@ -1,0 +1,18 @@
+.env*
+.venv/
+data/
+artifacts/
+models/
+*.gguf
+*.onnx
+*.safetensors
+*.duckdb*
+*.parquet
+__pycache__/
+node_modules/
+docs/*inventory*.json
+docs/PROJECT_SPEC.md
+
+# Local continuity and owner context
+docs/PROGRESS.md
+docs/PREFLIGHT.md
