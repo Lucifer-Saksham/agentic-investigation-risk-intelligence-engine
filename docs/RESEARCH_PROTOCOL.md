@@ -1,0 +1,31 @@
+# Prospective protocol | draft, unfrozen
+Record the protocol commit, input digests, counts, cutoffs and case hashes before any development scores. Never consult a test outcome to pick a feature, prompt, stopping point or threshold.
+
+## Prediction
+Use the whole HI-Small file. Preserve raw string account identifiers keyed with bank, both currency/amount pairs, payment format and raw timestamp precision. Use input digest plus logical CSV record number as the edge ID. Preserve parallel edges. Audit parse failures, self-transfers and exact duplicates without silent deletion. Do not merge currencies. Keep labels in a separate keyed table. No pattern files or label histories.
+
+Predict when a payment is observed. Include its non-label fields, but only events strictly earlier in graph and history. Score an entire timestamp group before updating state. For cumulative row fractions 60%, 70%, 80%, end each block after the first timestamp group reaching the cut. Use train, selection, calibration and sealed test in that order. Never shuffle. Audit positive counts for feasibility without disclosing test features or performance to developers. If an interval cannot support its purpose, record a new protocol before training. Offline supervised fitting assumes labels for preceding development blocks are available by deployment. There is no measured adjudication lag. Report both-known and any-unseen endpoints relative to training.
+
+E1 compares a trailing sender frequency rule, scaled logistic regression, Isolation Forest and tabular LightGBM. Fit preprocessing on training only. Use amounts by currency, payment categories, calendar and prior sender/receiver volume and frequency. Exclude account IDs as predictors. E2 adds unique in/out degree, pair counts, reciprocal flows and counterparty concentration to the same boosted recipe. Test by mutating future rows and permuting tied events. Compare leaves 15/31 and minimum child counts 50/200 at learning rate 0.05 with validation AP stopping after 100 stagnant rounds. Save best iteration. Treat a still-improving run at a resource boundary as unfinished. Use seeds 17, 41, 73 for stochastic sensitivity. Choose on seed 17 validation AP, break ties by fewer leaves then higher minimum count. Keep training prevalence intact. Fit sigmoid calibration on the calibration block per method, with higher anomaly scores meaning higher risk.
+
+Primary outcomes are average precision (stepwise PR area) and recall at top 0.5% of each day's transactions, rounding up with edge ID tie break. Report 0.1% and 1% sensitivity, precision, ROC area, Brier and ten equal-width calibration bins. Operational ranking is end-of-day review. For point alerts use the calibration score 99.5th percentile, report confusion matrix and F1. Explain raw boosted margins with additive contributions and show calibrated probability separately. Neither establishes guilt.
+
+## Independent benchmark
+|Family|Development|Sealed|
+|---|---:|---:|
+|Facts and numeric|20|40|
+|Graph|20|40|
+|Policy|17|33|
+|Multi-step|20|40|
+|Absent or conflicting evidence|13|27|
+|Adversarial|10|20|
+|Total|100|200|
+
+Author disjoint scenario families, entities and templates across splits. Use original controlled fixtures for conflicts, attacks and fictional policy versions. Tag provenance for every case. Require independent SQL, a separate bounded graph oracle, exact decimal calculations or reviewed passage keys as appropriate. Review all keys against source evidence, including valid alternate citations. Hash prompts, corpus, cases and isolated answer keys. Store expected answers outside agent access. Freeze before prompt development.
+
+E3 compares FTS5 BM25, normalized BGE cosine and reciprocal rank fusion (sum of 1/(60+rank) with ranks starting at 1). Index versioned clauses with document hash and offsets. E4 compares S2 hybrid text against S3 adding timestamp-bounded structured edges with a fixed plan. E5 compares S0 deterministic rules, S1 question-only LLM, S2, S3 and S4 adaptive tools on identical cases. Supply a common question and anchor record. Only S1 lacks supplemental retrieval. Equalize eligible records for S3/S4 and total generated tokens for model systems. Record actual context. E6 uses both Qwen sizes on development only. Prefer the smaller model if task completion is within two percentage points and unsupported claim rate is no higher, subject to safety. E7 covers conflict, missing facts and direct/indirect attacks, including invalid calls. E8 separately removes graph, adaptive choice and verification in an isolated scorer with no external actions. Never expose an unverified report as live. E9 remains conditional.
+
+Use paired differences S3−S2 and S4−S3 for completion, graph versus tabular for AP. Use 2,000 paired bootstrap samples (seed 17), contiguous 24-hour moving blocks for prediction and scenario-family clusters for cases. Report percentile 95% intervals, number of independent units and invalid draws. With fewer than ten distinct blocks or families, use descriptive estimates and flag weak precision. Show positive counts and per-family errors. Seeds quantify instability only. Run the sealed suite once per locked system. Any subsequent test-informed change retires untouched status. Log failures and retain the original output.
+
+### Calendar support audit before fitting
+Keep the full primary split in configs/split.json. Daily volume falls from 208,325 on September 10 to 396 on September 11, then declines to 11 on September 18. These could be simulator boundary effects. Predeclare secondary results for the sealed interval through September 10 inclusive, and report the remaining tail separately. Keep the same models and calibration. Include partial days and report actual integer alert counts. Do not use tail membership as a predictor. Use non-overlapping 24-hour units anchored at the test start for the effective sample size, and flag weak precision whenever fewer than ten units contain 99% of observations. Bootstrap paired rows by sampling contiguous 24-hour windows with replacement starting at uniformly sampled minutes, wrapping at the test boundary, preserving paired predictions and daily alert indicators. Recompute AP per draw, report undefined ratios separately. This short synthetic horizon cannot establish stability across months or institutions.
