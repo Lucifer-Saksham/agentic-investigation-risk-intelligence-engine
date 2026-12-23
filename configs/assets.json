@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-23",
-  "processing": "IBM v8 direct CSV acquired 2026-12-24. Models pending.",
+  "processing": "IBM v8 direct CSV acquired 2026-12-24. BGE and Qwen verified 2026-12-24.",
   "publication": "Exclude all listed files and row-level derivatives from Git and demos.",
   "assets": [
     {
@@ -67,7 +67,7 @@
         {
           "path": "tokenizer.json",
           "bytes": 711396,
-          "sha256": null,
+          "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
           "git_blob": "688882a79f44442ddc1f60d70334a7ff5df0fb47"
         }
       ],
