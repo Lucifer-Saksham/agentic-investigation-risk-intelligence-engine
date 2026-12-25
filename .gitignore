@@ -16,3 +16,5 @@ docs/PROJECT_SPEC.md
 # Local continuity and owner context
 docs/PROGRESS.md
 docs/PREFLIGHT.md
+frontend/dist/
+*.tsbuildinfo
