@@ -3,17 +3,52 @@ from pathlib import Path
 import hashlib,json
 import duckdb,joblib,numpy as np
 from airie.data import DB,SPLIT
+from airie.artifacts import contained,verified_file,sha256
 
 class Risk:
-    def __init__(self,root):
+    @classmethod
+    def from_config(cls,config):
+        model=config['risk_model']
+        root=contained('.',model['fit_directory'])
+        if not root.is_relative_to(Path('artifacts/fits').resolve()):
+            raise ValueError('Configured fit is outside trusted fit directory')
+        selection=json.loads((root/'selected.json').read_text())
+        if (not isinstance(model.get('checkpoint'),str) or Path(model['checkpoint']).name!=model['checkpoint']
+                or not isinstance(model.get('selection'),dict) or selection!=model['selection']
+                or selection.get('method') not in ('graph','tabular')
+                or type(selection.get('leaves')) is not int or type(selection.get('child')) is not int):
+            raise ValueError('Configured model selection mismatch')
+        checkpoint=verified_file(root,model['checkpoint'],model['sha256'])
+        meta=json.loads(checkpoint.with_suffix('.json').read_text())
+        expected_id=checkpoint.stem
+        if (meta.get('sha256')!=model['sha256'] or meta.get('id')!=expected_id
+                or meta.get('graph') is not (selection['method']=='graph')):
+            raise ValueError('Checkpoint manifest mismatch')
+        for name in ('configs/split.json','configs/mac.lock','data/base.parquet',
+                     'data/labels.parquet','data/graph.parquet'):
+            if meta.get('inputs',{}).get(name)!=sha256(name):
+                raise ValueError('Checkpoint feature or dataset provenance mismatch')
+        provenance=model.get('provenance')
+        if provenance is not None:
+            if (not isinstance(provenance,dict) or provenance.get('model_id')!=expected_id
+                    or provenance.get('training_inputs')!={name:meta['inputs'][name] for name in (
+                        'configs/split.json','configs/mac.lock','data/base.parquet',
+                        'data/labels.parquet','data/graph.parquet')}
+                    or provenance.get('calibration')!='embedded-in-checkpoint'):
+                raise ValueError('Runtime provenance does not match checkpoint manifest')
+        return cls(root,checkpoint,meta,selection)
+
+    def __init__(self,root,checkpoint=None,meta=None,selection=None):
         root=Path(root).resolve()
         if not root.is_relative_to(Path('artifacts/fits').resolve()):
             raise ValueError("Expected trusted local fit")
         config=json.loads((root/'selected.json').read_text())
-        if config!=dict(method='graph',leaves=31,child=200):
+        if (selection is not None and config!=selection) or config.get('method') not in ('graph','tabular'):
             raise ValueError('Unexpected model choice')
-        path=root/'graph-17-31-200.joblib'
-        meta=json.loads(path.with_suffix('.json').read_text())
+        if checkpoint is None:
+            raise ValueError('Use Risk.from_config with an explicit checkpoint manifest')
+        path=Path(checkpoint)
+        meta=meta or json.loads(path.with_suffix('.json').read_text())
         with path.open('rb') as f:
             self.sha=hashlib.file_digest(f,'sha256').hexdigest()
         if self.sha!=meta['sha256']:
@@ -23,6 +58,16 @@ class Risk:
                 if hashlib.file_digest(stream,'sha256').hexdigest()!=meta['inputs'][key]:
                     raise ValueError('Feature or protocol mismatch')
         self.bundle=joblib.load(path)
+        if (not isinstance(self.bundle,dict) or self.bundle.get('method')!=config['method']
+                or not callable(getattr(self.bundle.get('model'),'predict',None))
+                or not callable(getattr(self.bundle.get('model'),'num_feature',None))
+                or not callable(getattr(self.bundle.get('calibration'),'predict_proba',None))):
+            raise ValueError('Incompatible risk checkpoint')
+        prep=self.bundle.get('prep')
+        if (not isinstance(prep,dict) or not isinstance(prep.get('numeric'),list)
+                or not isinstance(prep.get('names'),list)
+                or self.bundle['model'].num_feature()!=len(prep['names'])):
+            raise ValueError('Incompatible risk feature schema')
         self.db=duckdb.connect(str(DB),read_only=True)
         self.db.execute("set threads=3")
         if self.db.execute('select digest from provenance').fetchone()[0]!=SPLIT['sha256']:

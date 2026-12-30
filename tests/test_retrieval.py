@@ -9,6 +9,7 @@ def test_offsets_and_fusion():
     assert text[b['start']:b['end']]=='DEF' and a['id']!=b['id']
     assert fuse(['a','b'],['b','c'])[0]=='b'
 
+@pytest.mark.local_assets
 @pytest.mark.skipif(not list(Path('models').glob('*/onnx/model.onnx')),reason='local model')
 def test_embedding():
     e=Encoder()
@@ -20,6 +21,7 @@ def test_embedding():
     for result in idx.rank('records retention').values():
         assert result[0]==next(iter(idx.docs))
 
+@pytest.mark.local_assets
 @pytest.mark.skipif(not list(Path('models').glob('*/onnx/model.onnx')),reason='local model')
 def test_corpus():
     from airie.policies import policies

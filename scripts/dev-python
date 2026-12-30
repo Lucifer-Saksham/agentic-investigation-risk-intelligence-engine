@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
+venv=${AIRIE_DEV_VENV:-$root/.venv-dev}
+python="$venv/bin/python"
+if [ ! -x "$python" ]; then
+    echo "AIRIE development environment is missing; run sh scripts/setup-dev.sh first." >&2
+    exit 127
+fi
+cd "$root"
+export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+if [ "$(uname -s)" = Darwin ]; then
+    export DYLD_LIBRARY_PATH="$venv/lib/python3.12/site-packages/sklearn/.dylibs${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+fi
+exec "$python" "$@"

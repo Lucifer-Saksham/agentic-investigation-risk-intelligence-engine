@@ -7,10 +7,12 @@ from airie.evidence import Ledger,Fact
 
 TOOLS=('transaction','history','relationships','policy')
 def transaction(ledger,q):
+    if ledger.objective_id=='amount':
+        return [Fact('amount',str(ledger.anchor['cents']),(ledger.anchor['id'],))]
+    if ledger.objective_id=='credited_account':
+        return [Fact('receiver',str(ledger.anchor['receiver']),(ledger.anchor['id'],))]
     a=ledger.anchor
     keys={'amount':'cents','receiver':'receiver','transaction':'id'}
-    if 'name' in q or 'legal' in q:
-        return []
     if 'transaction id' in q:
         field='transaction'
     elif 'credited' in q or 'recipient' in q or 'receiver' in q:
@@ -22,6 +24,14 @@ def transaction(ledger,q):
     return [Fact(field,str(a[keys[field]]),(a['id'],))]
 
 def history(ledger,q):
+    objective_id=ledger.objective_id
+    if objective_id in ('count','incoming','outgoing','threshold'):
+        key={'count':'outgoing_count','incoming':'incoming_total','outgoing':'outgoing_total',
+             'threshold':'outgoing_total'}[objective_id]
+        raw=ledger.derived_facts.get(key)
+        if raw is None:
+            return []
+        return [Fact('metric',str(raw['value']),(raw['id'],),'calculated')]
     node=ledger.anchor['sender']
     side='incoming' if 'incoming' in q else 'outgoing'
     op='maximum' if 'maximum' in q else 'count' if 'count' in q else 'total'
@@ -29,6 +39,11 @@ def history(ledger,q):
     return [fact] if fact else []
 
 def relationships(ledger,q):
+    if ledger.objective_id=='mutual':
+        raw=ledger.derived_facts.get('mutual')
+        if raw is None:
+            return []
+        return [Fact('relationship',str(raw['value']),(raw['id'],),'calculated')]
     x,y=ledger.anchor['sender'],ledger.anchor['receiver']
     adj=defaultdict(list)
     for r in ledger.rows:
@@ -71,6 +86,11 @@ def relationships(ledger,q):
     return fact(latest['minute'] if 'minute' in q else latest['id'],latest)
 
 def policy(ledger,q):
+    if ledger.objective_id=='threshold':
+        fact=ledger.policy('a1f1e0000001','USD review threshold in cents')
+        if fact is None or (fact.field!='conflict' and not re.fullmatch(r'[0-9]{1,24}',fact.value)):
+            return []
+        return [replace(fact,field='threshold')] if fact.field!='conflict' else [fact]
     results=[]
     for row in ledger.policies:
         m=re.match(r'Fictional research policy (\w+) v1\. ([^.]+) = ',row['text'])
@@ -116,12 +136,83 @@ def plan(q):
         actions.append('policy')
     return actions
 
+OBJECTIVE_PLANS={
+    'amount':('transaction',),
+    'credited_account':('transaction',),
+    'count':('history',),
+    'incoming':('history',),
+    'outgoing':('history',),
+    'mutual':('relationships',),
+    'threshold':('history','policy'),
+}
+
+OBJECTIVE_TEXT={
+    'amount':'What amount in USD cents did the sender pay on the anchor?',
+    'credited_account':'Name the credited account on the anchor.',
+    'count':'Find the historical count of outgoing transfers for the sender.',
+    'incoming':'Find the historical total of incoming transfers for the sender in USD cents.',
+    'outgoing':'Find the historical total of outgoing transfers for the sender in USD cents.',
+    'mutual':'Identify whether the anchor accounts previously paid each other (yes/no).',
+    'threshold':'Find the historical total of outgoing transfers for the sender in USD cents. Does it strictly exceed the USD review threshold in cents under a1f1e0000001? Include threshold and yes/no.',
+}
+
+OBJECTIVE_REQUIRED_FIELDS={
+    'amount':('amount',),
+    'credited_account':('receiver',),
+    'count':('metric',),
+    'incoming':('metric',),
+    'outgoing':('metric',),
+    'mutual':('relationship',),
+    'threshold':('metric','threshold','exceeds'),
+}
+
+def required_fields(objective_id,query):
+    if objective_id is not None:
+        return list(OBJECTIVE_REQUIRED_FIELDS[objective_id])
+    # Historical benchmark compatibility only; the application never routes through this.
+    q=query.lower()
+    if any(word in q for word in ('conflict','contradict','disputed')):
+        return ['conflict']
+    fields=[]
+    if any(word in q for word in ('amount','cents')) and 'threshold' not in q:
+        fields.append('amount')
+    if 'credited' in q or 'recipient' in q:
+        fields.append('receiver')
+    if 'transaction id' in q or 'id of the anchor' in q:
+        fields.append('transaction')
+    if any(word in q for word in ('total','count','maximum','outgoing','incoming')):
+        fields.append('metric')
+    if any(word in q for word in ('exceed','threshold')):
+        fields.extend(['threshold','exceeds'])
+    if any(word in q for word in ('whether','each other','intermediary','shared','path','cycle','edge id')):
+        fields.append('relationship')
+    if 'confirmed-link queue' in q:
+        fields.append('queue')
+    if 'policy' in q and not fields:
+        fields.append('policy')
+    return list(dict.fromkeys(fields))
+
+def objective_plan(objective_id,query):
+    """Resolve application objectives by stable ID; retain text planning for research fixtures."""
+    if objective_id is None:
+        return plan(query)
+    try:
+        return list(OBJECTIVE_PLANS[objective_id])
+    except (KeyError,TypeError):
+        raise ValueError('Unsupported investigation objective') from None
+
 class Registry:
     def __init__(self,case):
-        if len(case['records'])>100 or len(case['policies'])>20 or len(case['objective'])>600:
+        if (not isinstance(case,dict) or not isinstance(case.get('records'),list)
+                or not isinstance(case.get('policies'),list) or not isinstance(case.get('objective'),str)
+                or len(case['records'])>100 or len(case['policies'])>20 or len(case['objective'])>600):
             raise ValueError('Case bound')
+        if case.get('objective_id') is not None and case['objective_id'] not in OBJECTIVE_PLANS:
+            raise ValueError('Unsupported investigation objective')
         self.ledger=Ledger(case)
         self.query=case['objective'].lower()
+        self.objective_id=case.get('objective_id')
+        self.derived_facts=case.get('derived_facts',{})
         self.handlers=dict(transaction=transaction,history=history,relationships=relationships,policy=policy)
 
     def execute(self,name):

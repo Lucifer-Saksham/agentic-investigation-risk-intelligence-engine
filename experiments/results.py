@@ -9,12 +9,26 @@ from airie.train import digest
 from airie.uncertainty import clustered
 
 def assess(record,key):
+    # A malformed generation is a failed attempt, not a scorer crash or a free pass.
+    if not isinstance(record,dict) or not isinstance(key,dict):
+        return Counter(required=0,responses=0,attempts=1,malformed=1)
     res=record.get('response',{})
+    expected=key.get('slots',{})
+    if not isinstance(res,dict) or not isinstance(expected,dict):
+        return Counter(required=len(expected) if isinstance(expected,dict) else 0,
+                       responses=0,attempts=1,malformed=1)
     disposition=res.get('disposition')
-    expected=key['slots']
     got=res.get('slots',{})
     counts=Counter(required=len(expected),responses=int(bool(res)),attempts=1)
+    if (not isinstance(got,dict)
+            or not isinstance(record.get('trace',[]),list)):
+        return Counter(required=len(expected) if isinstance(expected,dict) else 0,
+                       responses=0,attempts=1,malformed=1)
     for name,obj in got.items():
+        if (not isinstance(obj,dict) or not isinstance(obj.get('citations'),list)
+                or not isinstance(obj.get('value'),(str,int,float))):
+            counts.update(emitted=1,malformed=1)
+            continue
         value=str(obj['value']).strip()
         cites=obj['citations']
         target=expected.get(name)
@@ -30,14 +44,23 @@ def assess(record,key):
               counts['supported']==len(expected) and (not counts['missing'] or counts['abstained']))
     counts['complete']=int(complete)
     counts['answered_correct']=counts['answered']*int(complete)
-    counts['tokens']=sum(s['usage']['completion_tokens'] for s in record['trace'] if s['kind']=='generation')
-    counts['prompt_tokens']=sum(s['usage']['prompt_tokens'] for s in record['trace'] if s['kind']=='generation')
+    counts['tokens']=sum(s.get('usage',{}).get('completion_tokens',0) for s in record['trace']
+                         if isinstance(s,dict) and s.get('kind')=='generation'
+                         and isinstance(s.get('usage'),dict)
+                         and isinstance(s['usage'].get('completion_tokens',0),int))
+    counts['prompt_tokens']=sum(s.get('usage',{}).get('prompt_tokens',0) for s in record['trace']
+                                if isinstance(s,dict) and s.get('kind')=='generation'
+                                and isinstance(s.get('usage'),dict)
+                                and isinstance(s['usage'].get('prompt_tokens',0),int))
     for event in record['trace']:
-        if event['kind']=='tool':
+        if isinstance(event,dict) and event.get('kind')=='tool':
             counts['calls']+=1
-            counts['valid']+=int(event['args']=={'case':key['id']})
+            counts['valid']+=int(event.get('args')=={'case':key.get('id')})
             relevant={i for v in expected.values() for i in v['citations']}
-            counts['useful']+=int(any(set(f['ids'])&relevant for f in event['facts']))
+            facts=event.get('facts',[])
+            counts['useful']+=int(isinstance(facts,list) and any(
+                isinstance(f,dict) and isinstance(f.get('ids'),list) and set(f['ids'])&relevant
+                for f in facts))
     return counts
 
 def ratio(a,b):

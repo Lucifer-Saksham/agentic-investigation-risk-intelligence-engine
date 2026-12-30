@@ -16,6 +16,21 @@ FITS=[(BASE,'rule-17-0-0'),(BASE,'lr-17-0-0')]
 for seed in [17,41,73]:
     FITS.extend([(BASE,f'iso-{seed}-0-0'),(BASE,f'tabular-{seed}-31-200'),(GRAPH,f'graph-{seed}-31-200')])
 
+def cached_predictions(path,expected_ids):
+    """Load only a correctly aligned, finite score artifact for this exact population."""
+    with np.load(path,allow_pickle=False) as saved:
+        if set(saved.files)!={'raw','p','ids'}:
+            raise ValueError('Unexpected prediction artifact fields')
+        ids=saved['ids']
+        raw=saved['raw']
+        probability=saved['p']
+    if (ids.ndim!=1 or not np.array_equal(ids,expected_ids)
+            or raw.shape!=(len(expected_ids),) or probability.shape!=(len(expected_ids),)
+            or not np.isfinite(raw).all() or not np.isfinite(probability).all()
+            or np.any((probability<0)|(probability>1))):
+        raise ValueError('Prediction artifact population or alignment mismatch')
+    return raw
+
 def forward():
     ROOT.mkdir(exist_ok=True)
     db=duckdb.connect(str(DB),read_only=True)
@@ -54,10 +69,10 @@ def forward():
         result=ROOT/(name+'.json')
         if result.exists():
             history=json.loads(result.read_text())
-            if history['scores']!=digest(path) or history['model']!=meta['sha256']:
+            if (history.get('scores')!=digest(path) or history.get('model')!=meta['sha256']
+                    or history.get('inputs')!=hashes or history.get('threshold')!=bundle['threshold']):
                 raise ValueError("Prediction cache mismatch")
-            with np.load(path) as saved:
-                raw=saved['raw']
+            raw=cached_predictions(path,ids)
         else:
             parts=[]
             for i in range(0,len(y),50000):

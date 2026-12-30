@@ -2,14 +2,38 @@
 import secrets
 import json,os,socket,subprocess,time
 from pathlib import Path
+from functools import lru_cache
+from airie.artifacts import runtime_config,contained,sha256
+
+def active_model():
+    return configured_model('active')
+
+@lru_cache(maxsize=2)
+def configured_model(kind):
+    field={'active':'local_inference','historical':'historical_inference'}.get(kind)
+    if field is None:
+        raise ValueError('Unknown local model configuration')
+    cfg=runtime_config()[field]
+    assets=json.loads(Path('configs/assets.json').read_text())['assets']
+    source=next((a for a in assets if a['source']==cfg['source']),None)
+    if source is None or source['revision']!=cfg['revision'] or len(source['files'])!=len(cfg['model_files']):
+        raise ValueError('Configured local model revision mismatch')
+    paths=[]
+    for manifest,configured in zip(source['files'],cfg['model_files'],strict=True):
+        if manifest['path']!=configured['path'] or manifest['sha256']!=configured['sha256']:
+            raise ValueError('Configured model shard provenance mismatch')
+        path=contained(Path('models')/cfg['revision'],configured['path'])
+        if path.stat().st_size!=manifest['bytes'] or sha256(path)!=configured['sha256']:
+            raise ValueError('Local model shard integrity failure')
+        paths.append(path)
+    return paths[0]
 from urllib.request import Request,build_opener,ProxyHandler
 
 class Runtime:
     def __init__(self,index=1):
         if index not in (1,2):
-            raise ValueError("Unknown model")
-        self.asset=json.loads(Path('configs/assets.json').read_text())['assets'][index]
-        self.model=Path('models')/self.asset['revision']/self.asset['files'][0]['path']
+            raise ValueError('Unknown configured local model')
+        self.model=configured_model('historical' if index==1 else 'active')
         self.client=build_opener(ProxyHandler({}))
         self.log=Path(f'artifacts/llama-{index}-{time.time_ns()}.log')
 
@@ -40,7 +64,11 @@ class Runtime:
             raise
 
     def __exit__(self,*args):
-        self.proc.terminate()
+        if self.proc.poll() is None:
+            try:
+                self.proc.terminate()
+            except ProcessLookupError:
+                pass
         try:
             self.proc.wait(8)
         except subprocess.TimeoutExpired:
